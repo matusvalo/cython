@@ -1502,6 +1502,7 @@ _special_type_check_functions = {
     'dict_keys': '__Pyx_PyDict_keys_Check',
     'dict_values': '__Pyx_PyDict_values_Check',
     'dict_items': '__Pyx_PyDict_items_Check',
+    'enumerate': '__Pyx_PyEnum_Check',
 }
 
 # Builtins as of Python version ...
@@ -1886,6 +1887,7 @@ class BuiltinObjectType(PyObjectType):
         'dict_items': ['supports_container_type'],
         'zip': ['supports_container_type'],
         'reversed': ['supports_container_type'],
+        'enumerate': ['supports_container_type'],
     }
     _builtin_type_flag_mapping.update(
         # Extended to set '.is_exception_type' for all builtin exception types.
@@ -1972,7 +1974,7 @@ class BuiltinObjectType(PyObjectType):
             type_check = f"__Pyx_PyExc_{type_name}_Check"
         else:
             type_check = f'Py{type_name.capitalize()}_Check'
-        if exact and not self.is_exception_type and type_name not in ('bool', 'slice', 'memoryview'):
+        if exact and not self.is_exception_type and type_name not in ('bool', 'slice', 'memoryview', 'enumerate'):
             type_check += 'Exact'
         return type_check
 

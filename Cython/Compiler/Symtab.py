@@ -238,6 +238,8 @@ class Entry:
     vtable_type = None
 
     def __init__(self, name, cname, type, pos = None, init = None):
+        # if name == 'enumerate':
+        #     breakpoint()
         self.name = name
         self.cname = cname
         self.type = type
@@ -1334,6 +1336,8 @@ class BuiltinScope(Scope):
         type.set_scope(scope)
         self.type_names[name] = 1
 
+        # if name == 'enumerate':
+        #     breakpoint()
         entry = self.declare_type(name, type, None, visibility='extern')
         if utility_code:
             entry.utility_code = utility_code

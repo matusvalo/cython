@@ -356,7 +356,8 @@ hidden_builtin_types = [
     'dict_values',
     'dict_items',
     'zip',
-    'reversed'
+    'reversed',
+    'enumerate',
 ]
 
 builtin_types_table = [
@@ -372,6 +373,7 @@ builtin_types_table = [
     ("dict_items", "&PyDictItems_Type", []),
     ("zip", "&PyZip_Type", []),
     ("reversed", "&PyReversed_Type", []),
+    ("enumerate", "&PyEnum_Type", []),
 
     ("complex", "&PyComplex_Type", [BuiltinAttribute('cval', field_type_name = 'Py_complex'),
                                     BuiltinAttribute('real', 'cval.real', field_type = PyrexTypes.c_double_type),
@@ -779,6 +781,14 @@ def find_return_type_of_builtin_function(pos, env, argument_types, function_name
         arg_t = argument_types[0]
         item_type = _infer_iterator_item_type(arg_t)
         return list_type.specialize_here(pos, env, [item_type])
+    if function_name == 'enumerate' and argument_types:
+        # raise AssertionError("enumerate inference reached")
+        item_type = _infer_iterator_item_type(argument_types[0])
+        enumerated_item_type = tuple_type.specialize_here(
+            pos, env, [builtin_types['int'], item_type])
+        enumerate_type = builtin_types[function_name]
+        return enumerate_type.specialize_here(
+            pos, env, [enumerated_item_type])
     return PyrexTypes.py_object_type
 
 unsafe_compile_time_methods = {
@@ -870,6 +880,10 @@ def init_builtin_types():
     # Some builtin types are not available by name,
     # so we declare them in a throw-away scope.
     hidden_builtins_scope = BuiltinScope()
+    enumerate_check_utility_code = UtilityCode(
+        proto="#define __Pyx_PyEnum_Check(op) PyObject_TypeCheck(op, &PyEnum_Type)",
+        name="PyEnum_Check",
+    )
 
     for name, cname, methods in builtin_types_table:
         if name == 'frozenset':
@@ -897,6 +911,8 @@ def init_builtin_types():
         elif name == 'range':
             utility_code = range_utility_code
         elif name in hidden_builtin_types:
+            if name == 'enumerate':
+                utility_code = enumerate_check_utility_code
             type_class = PyrexTypes.BuiltinTypeConstructorObjectType
             scope = hidden_builtins_scope
             # Make sure the 'type' base type is declared in the hidden scope.

@@ -6437,11 +6437,15 @@ class SimpleCallNode(CallNode):
     overflowcheck = False
 
     def infer_type(self, env):
+        # breakpoint()
         inferred_type = super().infer_type(env)
         if self.function.is_name:
             function_name = self.function.name
             # If lookup fails, the function should be builtin function
-            if function_name in PyrexTypes.KNOWN_PYTHON_BUILTINS and not env.lookup(function_name) and self.args:
+            entry = env.lookup(function_name)
+            if (function_name in PyrexTypes.KNOWN_PYTHON_BUILTINS
+                    and (entry is None or entry.as_variable.is_builtin) and self.args):
+            # if function_name in PyrexTypes.KNOWN_PYTHON_BUILTINS and not env.lookup(function_name) and self.args:
                 return Builtin.find_return_type_of_builtin_function(
                     self.pos, env, [arg.infer_type(env) for arg in self.args], function_name)
         return inferred_type
@@ -7525,13 +7529,15 @@ class GeneralCallNode(CallNode):
             self.compile_time_value_error(e)
 
     def infer_type(self, env):
+        # breakpoint()
         inferred_type = super().infer_type(env)
         if self.function.is_name:
             function_name = self.function.name
+            entry = env.lookup(function_name)
             positional_args = self.positional_args
             # If lookup fails, the function should be builtin function
-            if (function_name in PyrexTypes.KNOWN_PYTHON_BUILTINS and not env.lookup(function_name)
-                    and isinstance(positional_args, TupleNode) and positional_args.args):
+            if (function_name in PyrexTypes.KNOWN_PYTHON_BUILTINS and not env.lookup(function_name)):
+                # and isinstance(positional_args, TupleNode) and positional_args.args):
                 return Builtin.find_return_type_of_builtin_function(
                     self.pos, env,
                     [arg.infer_type(env) for arg in positional_args.args],

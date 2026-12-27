@@ -1121,6 +1121,7 @@ class ControlFlowAnalysis(CythonTransform):
         is_special = False
         sequence = node.iterator.sequence
         target = node.target
+        item = node.item
         env = node.iterator.expr_scope or self.env
         if isinstance(sequence, ExprNodes.SimpleCallNode):
             function = sequence.function
@@ -1142,6 +1143,8 @@ class ControlFlowAnalysis(CythonTransform):
                                                           type=PyrexTypes.c_py_ssize_t_type),
                                         rhs_scope=node.iterator.expr_scope)
                                     target = target.args[1]
+                                    item_type = Builtin._infer_iterator_item_type(iterator_type)
+                                    item = TypedExprNode(item_type or PyrexTypes.py_object_type)
                                     sequence = sequence.args[0]
         if isinstance(sequence, ExprNodes.SimpleCallNode):
             function = sequence.function
@@ -1166,7 +1169,7 @@ class ControlFlowAnalysis(CythonTransform):
             # Python strings, etc., while correctly falling back to an
             # object type when the base type cannot be handled.
 
-            self.mark_assignment(target, node.item, rhs_scope=node.iterator.expr_scope)
+            self.mark_assignment(target, item, rhs_scope=node.iterator.expr_scope)
 
     def mark_parallel_forloop_assignment(self, node):
         target = node.target
